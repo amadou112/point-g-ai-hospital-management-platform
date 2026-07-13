@@ -26,33 +26,33 @@ import {
 } from "lucide-react";
 
 export interface NavItem {
-  label: string;
+  labelKey: string;
   href: string;
   icon: LucideIcon;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Patients", href: "/patients", icon: Users },
-  { label: "Clinical", href: "/clinical", icon: Stethoscope },
-  { label: "Appointments", href: "/appointments", icon: CalendarClock },
-  { label: "Emergency", href: "/emergency", icon: Siren },
-  { label: "Beds", href: "/beds", icon: BedDouble },
-  { label: "Pharmacy", href: "/pharmacy", icon: Pill },
-  { label: "Laboratory", href: "/laboratory", icon: FlaskConical },
-  { label: "Radiology", href: "/radiology", icon: ScanLine },
-  { label: "Surgery", href: "/surgery", icon: Scissors },
-  { label: "Staff", href: "/staff", icon: UserCog },
-  { label: "Inventory", href: "/inventory", icon: Boxes },
-  { label: "Procurement", href: "/procurement", icon: ShoppingCart },
-  { label: "Equipment", href: "/equipment", icon: Wrench },
-  { label: "Facilities", href: "/facilities", icon: Building2 },
-  { label: "Ambulances", href: "/ambulances", icon: Ambulance },
-  { label: "Finance", href: "/finance", icon: Wallet },
-  { label: "Public Health", href: "/public-health", icon: ShieldAlert },
-  { label: "Documents", href: "/documents", icon: FileText },
-  { label: "AI Copilot", href: "/ai-copilot", icon: Sparkles },
-  { label: "Digital Twin", href: "/digital-twin", icon: Radar },
-  { label: "Reports", href: "/reports", icon: BarChart3 },
-  { label: "Administration", href: "/administration", icon: Settings },
+  { labelKey: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { labelKey: "patients", href: "/patients", icon: Users },
+  { labelKey: "clinical", href: "/clinical", icon: Stethoscope },
+  { labelKey: "appointments", href: "/appointments", icon: CalendarClock },
+  { labelKey: "emergency", href: "/emergency", icon: Siren },
+  { labelKey: "beds", href: "/beds", icon: BedDouble },
+  { labelKey: "pharmacy", href: "/pharmacy", icon: Pill },
+  { labelKey: "laboratory", href: "/laboratory", icon: FlaskConical },
+  { labelKey: "radiology", href: "/radiology", icon: ScanLine },
+  { labelKey: "surgery", href: "/surgery", icon: Scissors },
+  { labelKey: "staff", href: "/staff", icon: UserCog },
+  { labelKey: "inventory", href: "/inventory", icon: Boxes },
+  { labelKey: "procurement", href: "/procurement", icon: ShoppingCart },
+  { labelKey: "equipment", href: "/equipment", icon: Wrench },
+  { labelKey: "facilities", href: "/facilities", icon: Building2 },
+  { labelKey: "ambulances", href: "/ambulances", icon: Ambulance },
+  { labelKey: "finance", href: "/finance", icon: Wallet },
+  { labelKey: "publicHealth", href: "/public-health", icon: ShieldAlert },
+  { labelKey: "documents", href: "/documents", icon: FileText },
+  { labelKey: "aiCopilot", href: "/ai-copilot", icon: Sparkles },
+  { labelKey: "digitalTwin", href: "/digital-twin", icon: Radar },
+  { labelKey: "reports", href: "/reports", icon: BarChart3 },
+  { labelKey: "administration", href: "/administration", icon: Settings },
 ];

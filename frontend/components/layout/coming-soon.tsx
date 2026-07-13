@@ -2,14 +2,19 @@
 
 import { Construction } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 export function ComingSoon({
-  module,
-  phase,
+  moduleKey,
+  phaseKey,
 }: {
-  module: string;
-  phase: string;
+  moduleKey: string;
+  phaseKey: string;
 }) {
+  const tNav = useTranslations("nav");
+  const tPhases = useTranslations("phases");
+  const t = useTranslations("comingSoon");
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -22,10 +27,13 @@ export function ComingSoon({
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
           <Construction className="h-7 w-7 text-primary" />
         </div>
-        <h2 className="text-display text-lg text-foreground">{module}</h2>
+        <h2 className="text-display text-lg text-foreground">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {tNav(moduleKey as any)}
+        </h2>
         <p className="max-w-md text-sm">
-          This module is not yet built. It is planned for {phase} of the PG-HMP
-          roadmap.
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {t("notBuilt", { phase: tPhases(phaseKey as any) })}
         </p>
       </div>
     </motion.div>

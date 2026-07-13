@@ -240,6 +240,39 @@ pnpm exec tsc --noEmit
   and ready for the Staff/Clinical/Administration modules in upcoming
   phases rather than forced in before there's a real place for them.
 
+**Internationalization — English, French, Spanish, Arabic (RTL)**
+
+- `next-intl` with cookie-based locale switching (no `/en/`, `/fr/` URL
+  prefixes — appropriate for an authenticated internal app, not a
+  public marketing site). A language switcher lives in the topbar and
+  on the login page; picking a language sets a `pghmp_locale` cookie
+  and re-renders server-side.
+- All existing UI strings are translated across all four locales:
+  navigation, login, dashboard, and the patients module (list, search,
+  registration form, profile). Translation files: `frontend/messages/*.json`.
+- Arabic renders fully right-to-left (`dir="rtl"` on `<html>`, driven by
+  locale) — the whole layout mirrors automatically via standard
+  flexbox/logical CSS properties, no bespoke RTL styles were needed
+  beyond isolating inherently-LTR content (phone numbers, patient
+  numbers) with `dir="ltr"` so they don't get visually reordered by the
+  surrounding RTL context.
+- Arabic pluralization is simplified to ICU's `one`/`other` categories
+  rather than the full CLDR set (`zero`/`one`/`two`/`few`/`many`/`other`) —
+  functionally safe (ICU falls back to `other`) but not grammatically
+  exact for every count. Worth revisiting if Arabic becomes a primary
+  locale rather than a secondary one.
+- **Bug found and fixed along the way:** this shadcn/base-ui setup's
+  `Menu.Item` has no `onSelect` prop — only `onClick`. The topbar's
+  "Sign out" button was built with `onSelect` from day one and had
+  *never actually fired* via mouse click; it was only ever exercised
+  through the backend API test, not a real browser click. Every
+  `DropdownMenuItem` in the app (sign-out, language switcher) now uses
+  `onClick`. Also fixed: `DropdownMenuLabel` needs a `DropdownMenuGroup`
+  wrapper in this base-ui version (was throwing on open), and
+  `Select.Value` shows the raw stored value by default rather than the
+  matched item's label — the gender/payment-category selects now pass
+  an explicit label-mapping render function.
+
 ## Known limitations
 
 - **Patients is the only functional clinical module.** Clinical,

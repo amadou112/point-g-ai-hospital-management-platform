@@ -3,19 +3,13 @@
 import { use } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, MapPin, Phone, Wallet } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePatient } from "@/hooks/use-patient";
 import { PageTransition } from "@/components/motion/page-transition";
-
-const INSURANCE_LABEL: Record<string, string> = {
-  cash: "Cash",
-  insurance: "Insurance",
-  government: "Government",
-  charity: "Charity",
-};
 
 function calculateAge(dateOfBirth: string): number {
   const dob = new Date(dateOfBirth);
@@ -35,6 +29,22 @@ export default function PatientProfilePage({
 }) {
   const { id } = use(params);
   const { data: patient, isLoading, isError } = usePatient(id);
+  const t = useTranslations("patientProfile");
+  const tPatients = useTranslations("patients");
+  const tForm = useTranslations("patientForm");
+
+  const insuranceLabel: Record<string, string> = {
+    cash: tPatients("insuranceCash"),
+    insurance: tPatients("insuranceInsurance"),
+    government: tPatients("insuranceGovernment"),
+    charity: tPatients("insuranceCharity"),
+  };
+
+  const genderLabel: Record<string, string> = {
+    female: tForm("genderFemale"),
+    male: tForm("genderMale"),
+    other: tForm("genderOther"),
+  };
 
   return (
     <PageTransition>
@@ -42,13 +52,13 @@ export default function PatientProfilePage({
       <div>
         <Button variant="ghost" size="sm" render={<Link href="/patients" />} nativeButton={false}>
           <ArrowLeft className="h-4 w-4" />
-          Back to Patients
+          {t("back")}
         </Button>
       </div>
 
       {isError && (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          Could not load this patient record.
+          {t("loadError")}
         </div>
       )}
 
@@ -70,12 +80,12 @@ export default function PatientProfilePage({
                 <CardTitle className="text-display text-xl">
                   {patient.first_name} {patient.last_name}
                 </CardTitle>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">
                   {patient.patient_number}
                 </p>
               </div>
               <Badge variant="secondary">
-                {INSURANCE_LABEL[patient.insurance_category] ?? patient.insurance_category}
+                {insuranceLabel[patient.insurance_category] ?? patient.insurance_category}
               </Badge>
             </CardHeader>
             <CardContent>
@@ -83,23 +93,23 @@ export default function PatientProfilePage({
                 <div className="flex items-start gap-2">
                   <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
                   <div>
-                    <dt className="text-xs text-muted-foreground">Date of birth</dt>
+                    <dt className="text-xs text-muted-foreground">{t("dateOfBirth")}</dt>
                     <dd className="text-sm">
-                      {patient.date_of_birth} ({calculateAge(patient.date_of_birth)} yrs, {patient.gender})
+                      {patient.date_of_birth} ({tPatients("yearsOld", { age: calculateAge(patient.date_of_birth) })}, {genderLabel[patient.gender] ?? patient.gender})
                     </dd>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <Phone className="mt-0.5 h-4 w-4 text-muted-foreground" />
                   <div>
-                    <dt className="text-xs text-muted-foreground">Phone</dt>
-                    <dd className="text-sm">{patient.phone ?? "—"}</dd>
+                    <dt className="text-xs text-muted-foreground">{t("phone")}</dt>
+                    <dd className="text-sm" dir="ltr">{patient.phone ?? "—"}</dd>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
                   <div>
-                    <dt className="text-xs text-muted-foreground">Region / Address</dt>
+                    <dt className="text-xs text-muted-foreground">{t("regionAddress")}</dt>
                     <dd className="text-sm">
                       {patient.region ?? "—"}
                       {patient.address ? ` · ${patient.address}` : ""}
@@ -109,7 +119,7 @@ export default function PatientProfilePage({
                 <div className="flex items-start gap-2">
                   <Wallet className="mt-0.5 h-4 w-4 text-muted-foreground" />
                   <div>
-                    <dt className="text-xs text-muted-foreground">Registered</dt>
+                    <dt className="text-xs text-muted-foreground">{t("registered")}</dt>
                     <dd className="text-sm">
                       {new Date(patient.created_at).toLocaleDateString()}
                     </dd>
@@ -120,9 +130,7 @@ export default function PatientProfilePage({
           </Card>
 
           <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-            Clinical history, allergies, medications, and the full patient
-            timeline will appear here once the EMR module is built
-            (CLAUDE.md §5.2).
+            {t("timelineNote")}
           </div>
         </>
       )}

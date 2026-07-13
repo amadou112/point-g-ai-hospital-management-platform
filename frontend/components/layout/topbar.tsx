@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Bell, LogOut, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -15,6 +17,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api } from "@/lib/api";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 
 function initials(name: string) {
   return name
@@ -28,6 +31,7 @@ function initials(name: string) {
 export function Topbar() {
   const router = useRouter();
   const { data: user } = useCurrentUser();
+  const t = useTranslations("common");
 
   async function handleLogout() {
     await api.post("/auth/logout");
@@ -38,11 +42,12 @@ export function Topbar() {
     <header className="flex h-14 items-center justify-between border-b bg-background px-4">
       <div />
       <div className="flex items-center gap-3">
+        <LanguageSwitcher />
         <ThemeToggle />
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Notifications"
+          aria-label={t("notifications")}
           className="transition-transform duration-200 hover:scale-110 hover:text-primary"
         >
           <Bell className="h-4 w-4" />
@@ -62,20 +67,22 @@ export function Topbar() {
               </AvatarFallback>
             </Avatar>
             <span className="hidden sm:inline text-sm font-medium">
-              {user?.full_name ?? "Loading…"}
+              {user?.full_name ?? t("loading")}
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>
-              <p className="text-sm font-medium">{user?.full_name}</p>
-              <p className="text-xs font-normal text-muted-foreground">
-                {user?.role}
-              </p>
-            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                <p className="text-sm font-medium">{user?.full_name}</p>
+                <p className="text-xs font-normal text-muted-foreground">
+                  {user?.role}
+                </p>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={handleLogout}>
+            <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
-              Sign out
+              {t("signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

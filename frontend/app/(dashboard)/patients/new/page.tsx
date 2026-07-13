@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,24 +33,46 @@ import { ApiError } from "@/lib/api";
 import type { DuplicateCandidate, PatientFormValues } from "@/types/patient";
 import { PageTransition } from "@/components/motion/page-transition";
 
-const patientSchema = z.object({
-  first_name: z.string().min(1, "First name is required").max(150),
-  last_name: z.string().min(1, "Last name is required").max(150),
-  date_of_birth: z.string().min(1, "Date of birth is required"),
-  gender: z.enum(["male", "female", "other"]),
-  phone: z.string().max(30).optional().or(z.literal("")),
-  region: z.string().max(100).optional().or(z.literal("")),
-  address: z.string().max(500).optional().or(z.literal("")),
-  insurance_category: z.enum(["cash", "insurance", "government", "charity"]),
-});
-
-type FormValues = z.infer<typeof patientSchema>;
+type FormValues = {
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  gender: "male" | "female" | "other";
+  phone?: string;
+  region?: string;
+  address?: string;
+  insurance_category: "cash" | "insurance" | "government" | "charity";
+};
 
 export default function NewPatientPage() {
   const router = useRouter();
+  const t = useTranslations("patientForm");
   const createPatient = useCreatePatient();
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[] | null>(null);
   const [pendingValues, setPendingValues] = useState<PatientFormValues | null>(null);
+
+  const genderLabel: Record<string, string> = {
+    female: t("genderFemale"),
+    male: t("genderMale"),
+    other: t("genderOther"),
+  };
+  const paymentLabel: Record<string, string> = {
+    cash: t("cash"),
+    insurance: t("insurance"),
+    government: t("government"),
+    charity: t("charity"),
+  };
+
+  const patientSchema = z.object({
+    first_name: z.string().min(1, t("firstNameRequired")).max(150),
+    last_name: z.string().min(1, t("lastNameRequired")).max(150),
+    date_of_birth: z.string().min(1, t("dobRequired")),
+    gender: z.enum(["male", "female", "other"]),
+    phone: z.string().max(30).optional().or(z.literal("")),
+    region: z.string().max(100).optional().or(z.literal("")),
+    address: z.string().max(500).optional().or(z.literal("")),
+    insurance_category: z.enum(["cash", "insurance", "government", "charity"]),
+  });
 
   const {
     register,
@@ -66,7 +89,7 @@ export default function NewPatientPage() {
       { values, force },
       {
         onSuccess: (patient) => {
-          toast.success(`${patient.first_name} ${patient.last_name} registered`);
+          toast.success(t("registeredToast", { name: `${patient.first_name} ${patient.last_name}` }));
           router.push(`/patients/${patient.id}`);
         },
         onError: (err) => {
@@ -76,9 +99,7 @@ export default function NewPatientPage() {
             setPendingValues(values);
             return;
           }
-          toast.error(
-            err instanceof ApiError ? err.message : "Failed to register patient",
-          );
+          toast.error(err instanceof ApiError ? err.message : t("registerFailed"));
         },
       },
     );
@@ -100,20 +121,18 @@ export default function NewPatientPage() {
     <PageTransition>
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div>
-        <h1 className="text-display text-xl">Register New Patient</h1>
-        <p className="text-sm text-muted-foreground">
-          A unique patient number is generated automatically. Synthetic demonstration data only.
-        </p>
+        <h1 className="text-display text-xl">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Demographics</CardTitle>
+          <CardTitle className="text-base">{t("demographics")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="first_name">First name</Label>
+              <Label htmlFor="first_name">{t("firstName")}</Label>
               <Input id="first_name" {...register("first_name")} />
               {errors.first_name && (
                 <p className="text-xs text-destructive">{errors.first_name.message}</p>
@@ -121,7 +140,7 @@ export default function NewPatientPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="last_name">Last name</Label>
+              <Label htmlFor="last_name">{t("lastName")}</Label>
               <Input id="last_name" {...register("last_name")} />
               {errors.last_name && (
                 <p className="text-xs text-destructive">{errors.last_name.message}</p>
@@ -129,7 +148,7 @@ export default function NewPatientPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="date_of_birth">Date of birth</Label>
+              <Label htmlFor="date_of_birth">{t("dateOfBirth")}</Label>
               <Input id="date_of_birth" type="date" {...register("date_of_birth")} />
               {errors.date_of_birth && (
                 <p className="text-xs text-destructive">{errors.date_of_birth.message}</p>
@@ -137,19 +156,23 @@ export default function NewPatientPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="gender">Gender</Label>
+              <Label htmlFor="gender">{t("gender")}</Label>
               <Controller
                 control={control}
                 name="gender"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="gender" className="w-full">
-                      <SelectValue placeholder="Select gender" />
+                      <SelectValue placeholder={t("selectGender")}>
+                        {(value: string | null) =>
+                          value ? genderLabel[value] ?? value : t("selectGender")
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="female">Female</SelectItem>
-                      <SelectItem value="male">Male</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="female">{t("genderFemale")}</SelectItem>
+                      <SelectItem value="male">{t("genderMale")}</SelectItem>
+                      <SelectItem value="other">{t("genderOther")}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -157,35 +180,39 @@ export default function NewPatientPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input id="phone" placeholder="+223 …" {...register("phone")} />
+              <Label htmlFor="phone">{t("phone")}</Label>
+              <Input id="phone" dir="ltr" placeholder="+223 …" {...register("phone")} />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="region">Region</Label>
-              <Input id="region" placeholder="Bamako, Sikasso, …" {...register("region")} />
+              <Label htmlFor="region">{t("region")}</Label>
+              <Input id="region" placeholder={t("regionPlaceholder")} {...register("region")} />
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="address">Address</Label>
+              <Label htmlFor="address">{t("address")}</Label>
               <Input id="address" {...register("address")} />
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="insurance_category">Payment category</Label>
+              <Label htmlFor="insurance_category">{t("paymentCategory")}</Label>
               <Controller
                 control={control}
                 name="insurance_category"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="insurance_category" className="w-full">
-                      <SelectValue placeholder="Select payment category" />
+                      <SelectValue placeholder={t("selectPaymentCategory")}>
+                        {(value: string | null) =>
+                          value ? paymentLabel[value] ?? value : t("selectPaymentCategory")
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cash">Cash</SelectItem>
-                      <SelectItem value="insurance">Insurance</SelectItem>
-                      <SelectItem value="government">Government</SelectItem>
-                      <SelectItem value="charity">Charity</SelectItem>
+                      <SelectItem value="cash">{t("cash")}</SelectItem>
+                      <SelectItem value="insurance">{t("insurance")}</SelectItem>
+                      <SelectItem value="government">{t("government")}</SelectItem>
+                      <SelectItem value="charity">{t("charity")}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -198,14 +225,14 @@ export default function NewPatientPage() {
                 variant="outline"
                 onClick={() => router.push("/patients")}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
                 className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
               >
-                {isSubmitting ? "Registering…" : "Register Patient"}
+                {isSubmitting ? t("registering") : t("register")}
               </Button>
             </div>
           </form>
@@ -215,10 +242,8 @@ export default function NewPatientPage() {
       <AlertDialog open={duplicates !== null} onOpenChange={(open) => !open && setDuplicates(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Possible duplicate patient</AlertDialogTitle>
-            <AlertDialogDescription>
-              A patient with the same name and date of birth already exists.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("duplicateTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("duplicateDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2 text-sm">
             <ul className="list-disc pl-5">
@@ -228,17 +253,17 @@ export default function NewPatientPage() {
                 </li>
               ))}
             </ul>
-            <p>Register this patient as a new, separate record anyway?</p>
+            <p>{t("duplicateConfirm")}</p>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDuplicates(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setDuplicates(null)}>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (pendingValues) submit(pendingValues, true);
                 setDuplicates(null);
               }}
             >
-              Register anyway
+              {t("registerAnyway")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 import { HeartPulse } from "lucide-react";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
 
   return (
     <aside className="relative hidden md:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -18,8 +21,8 @@ export function Sidebar() {
           <HeartPulse className="h-5 w-5 text-sidebar-primary" />
         </div>
         <div className="leading-tight">
-          <p className="text-sm font-semibold">Point G AI HMP</p>
-          <p className="text-xs text-sidebar-foreground/50">Hospital Platform</p>
+          <p className="text-sm font-semibold">{tCommon("appName")}</p>
+          <p className="text-xs text-sidebar-foreground/50">{tCommon("platformName")}</p>
         </div>
       </div>
       <nav className="relative flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
@@ -49,7 +52,8 @@ export function Sidebar() {
                 <span className="absolute inset-0 scale-95 rounded-md bg-sidebar-accent opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100" />
               )}
               <Icon className="relative h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-              <span className="relative truncate">{item.label}</span>
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              <span className="relative truncate">{tNav(item.labelKey as any)}</span>
             </Link>
           );
         })}

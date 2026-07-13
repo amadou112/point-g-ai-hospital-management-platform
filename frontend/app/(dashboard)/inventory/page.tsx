@@ -1,5 +1,5 @@
 import { ComingSoon } from "@/components/layout/coming-soon";
 
 export default function Page() {
-  return <ComingSoon module="Inventory and Medical Supplies" phase="Phase 4" />;
+  return <ComingSoon moduleKey="inventory" phaseKey="phase4" />;
 }
