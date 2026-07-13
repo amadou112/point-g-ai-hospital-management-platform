@@ -78,6 +78,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 @pytest.fixture
@@ -93,6 +94,7 @@ def physician_role(db_session: Session) -> Role:
     permissions = [
         Permission(code="dashboard:view", description="View dashboard"),
         Permission(code="patients:view", description="View patients"),
+        Permission(code="patients:manage", description="Manage patients"),
     ]
     db_session.add_all(permissions)
     db_session.flush()
@@ -130,4 +132,42 @@ def test_user(db_session: Session, physician_role: Role, department: Department)
 @pytest.fixture
 def authenticated_client(client: TestClient, test_user: User) -> TestClient:
     client.app.dependency_overrides[get_current_user] = lambda: test_user
+    return client
+
+
+@pytest.fixture
+def view_only_user(db_session: Session, department: Department) -> User:
+    permission = Permission(code="patients:view", description="View patients")
+    db_session.add(permission)
+    db_session.flush()
+
+    role = Role(name="lab_technician", description="Laboratory Technician")
+    role.permissions = [permission]
+    db_session.add(role)
+    db_session.flush()
+
+    employee = Employee(
+        employee_number="EMP-0002",
+        full_name="Test Lab Tech",
+        job_title="Laboratory Technician",
+        department=department,
+    )
+    db_session.add(employee)
+    db_session.flush()
+
+    user = User(
+        email="labtech@pointg-hospital.ml",
+        hashed_password=hash_password("Demo1234!"),
+        full_name="Test Lab Tech",
+        role=role,
+        employee=employee,
+    )
+    db_session.add(user)
+    db_session.flush()
+    return user
+
+
+@pytest.fixture
+def view_only_client(client: TestClient, view_only_user: User) -> TestClient:
+    client.app.dependency_overrides[get_current_user] = lambda: view_only_user
     return client

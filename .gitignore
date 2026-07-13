@@ -20,3 +20,8 @@ data/seed/*
 
 # Logs
 *.log
+
+# Python caches (backend/.gitignore covers backend/, this covers tests/)
+__pycache__/
+*.py[cod]
+.pytest_cache/

@@ -7,11 +7,10 @@
 > not a certified medical device. See [CLAUDE.md](CLAUDE.md) for the full
 > product spec, guardrails, and phased roadmap this build follows.
 
-This repository currently implements **Phase 1: Foundation** — the
-monorepo scaffold, authentication/RBAC, core data model, a working
-executive dashboard shell, and the local Docker environment. Clinical,
-diagnostic, and administrative modules are stubbed as "coming soon"
-placeholders (see [Known limitations](#known-limitations)).
+This repository currently implements **Phase 1: Foundation** plus the
+first slice of **Phase 2**: patient registration and search. Clinical,
+diagnostic, and administrative modules beyond that are stubbed as
+"coming soon" placeholders (see [Known limitations](#known-limitations)).
 
 ---
 
@@ -146,7 +145,7 @@ population on this setup. Subsequent restarts are fast.
 ## Tests
 
 ```bash
-# Backend — 19 tests: auth, RBAC, executive summary, security/JWT, health
+# Backend — 29 tests: auth, RBAC, patients, executive summary, security/JWT, health
 cd backend
 uv run pytest
 
@@ -164,7 +163,9 @@ pnpm exec tsc --noEmit
 
 ---
 
-## What's implemented (Phase 1)
+## What's implemented
+
+**Phase 1 — Foundation**
 
 - Monorepo layout matching CLAUDE.md §11
 - Docker Compose: Postgres, Redis, backend, frontend
@@ -185,22 +186,32 @@ pnpm exec tsc --noEmit
   undocumented dead buttons)
 - Health-check endpoints (`/api/v1/health`, `/api/v1/health/db`)
 
+**Phase 2 (partial) — Patient registration & search**
+
+- `GET/POST /api/v1/patients`, `GET/PATCH /api/v1/patients/{id}`:
+  pagination, search (name/patient number/phone), filter by DOB/gender,
+  RBAC-gated (`patients:view` / `patients:manage`), audit-logged
+- Duplicate-patient detection on create (name + DOB match) — returns
+  409 with candidate records unless `?force=true`
+- Frontend: patients list (search + pagination), registration form
+  (React Hook Form + Zod, with a duplicate-confirmation dialog), and a
+  read-only patient profile page
+
 ## Known limitations
 
-- **Only the Dashboard module is functional.** Patients, Clinical,
+- **Patients is the only functional clinical module.** Clinical,
   Appointments, Emergency, Pharmacy, Laboratory, Radiology, Surgery, HR,
   Inventory, Procurement, Equipment, Facilities, Ambulances, Finance,
   Public Health, Documents, AI Copilot, Digital Twin, and Reports are
-  all placeholder pages — see CLAUDE.md §20 for their planned phases.
+  all still placeholder pages — see CLAUDE.md §20 for their planned phases.
+- **Patient records can't be edited from the UI yet** — the `PATCH`
+  endpoint exists and is tested, but there's no edit form.
 - **No AI/RAG layer yet** (LangGraph agents, ChromaDB/pgvector,
   embeddings) — that's Phase 5.
-- **SQLAlchemy is synchronous**, not async — fine for Phase 1's load;
+- **SQLAlchemy is synchronous**, not async — fine for the current load;
   worth revisiting if/when the API needs to scale.
 - **Redis is provisioned but unused** — no caching or Celery/background
   jobs wired up yet.
-- **RBAC permissions aren't yet enforced on any route** beyond
-  authentication — `require_permissions()` exists and is unit-tested,
-  but no endpoint besides auth/reports/health exists yet to gate with it.
 - Only Postgres/Redis were validated as long-running containers across
   many iterations; the backend/frontend containers were smoke-tested
   once end-to-end (see Setup section) but haven't been used as the
@@ -209,7 +220,7 @@ pnpm exec tsc --noEmit
 
 ## Recommended next task
 
-Phase 2 (CLAUDE.md §20): patient registration + search, EMR basics,
-appointments, admissions, bed management UI, physician/nurse
-workspaces, and the emergency module — building on the `Patient`,
-`Room`, and `Bed` models already in place.
+Continue Phase 2 (CLAUDE.md §20): EMR basics (allergies, diagnoses,
+clinical notes), appointments, admissions + bed assignment UI (the
+`Room`/`Bed` models are already in place), physician/nurse workspaces,
+and the emergency module.

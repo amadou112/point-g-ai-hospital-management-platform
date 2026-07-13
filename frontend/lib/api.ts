@@ -3,9 +3,11 @@ const API_BASE_URL =
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  detail: unknown;
+  constructor(status: number, message: string, detail?: unknown) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -21,13 +23,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     let message = res.statusText;
+    let detail: unknown;
     try {
       const body = await res.json();
-      message = body.detail ?? body.message ?? message;
+      detail = body.detail;
+      message =
+        typeof body.detail === "string"
+          ? body.detail
+          : (body.detail?.message ?? body.message ?? message);
     } catch {
       // response had no JSON body
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, detail);
   }
 
   if (res.status === 204) {
