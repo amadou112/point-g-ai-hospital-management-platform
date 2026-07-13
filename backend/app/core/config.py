@@ -27,6 +27,11 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
+    # Dev-only convenience: when true, get_current_user skips the session-cookie
+    # check and falls back to the seeded system_administrator user. Never set
+    # true outside local development.
+    disable_auth: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

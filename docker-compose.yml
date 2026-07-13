@@ -42,7 +42,7 @@ services:
       CORS_ORIGINS: '["http://localhost:3020"]'
       ENVIRONMENT: ${ENVIRONMENT:-development}
     ports:
-      - "${BACKEND_PORT:-8022}:8000"
+      - "${BACKEND_PORT:-8023}:8000"
     volumes:
       - ./backend:/app
       - /app/.venv
@@ -59,7 +59,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:${BACKEND_PORT:-8022}/api/v1
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:${BACKEND_PORT:-8023}/api/v1
       CI: "true"
     ports:
       - "3020:3020"

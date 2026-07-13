@@ -20,6 +20,13 @@ from app.models.user import User
 TEST_DB_NAME = "pghmp_test"
 
 
+@pytest.fixture(autouse=True)
+def _force_auth_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Tests must behave the same regardless of the developer's local
+    # DISABLE_AUTH setting in backend/.env.
+    monkeypatch.setattr(settings, "disable_auth", False)
+
+
 def _admin_database_url() -> str:
     # Swap the target database in DATABASE_URL for the default "postgres" maintenance db.
     base_url = settings.database_url.rsplit("/", 1)[0]

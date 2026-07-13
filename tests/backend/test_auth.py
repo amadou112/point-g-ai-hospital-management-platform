@@ -1,9 +1,12 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.security import hash_password
 from app.models.audit_log import AuditLog
+from app.models.rbac import Role
 from app.models.user import User
 
 
@@ -82,3 +85,36 @@ def test_logout_clears_cookies(client: TestClient, test_user: User) -> None:
 
     me_response = client.get("/api/v1/auth/me")
     assert me_response.status_code == 401
+
+
+def test_disable_auth_bypasses_login_with_system_administrator(
+    client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_role = Role(name="system_administrator", description="System Administrator")
+    db_session.add(admin_role)
+    db_session.flush()
+    admin_user = User(
+        email="system.administrator@pointg-hospital.ml",
+        hashed_password=hash_password("Demo1234!"),
+        full_name="Test Admin",
+        role=admin_role,
+    )
+    db_session.add(admin_user)
+    db_session.flush()
+
+    monkeypatch.setattr(settings, "disable_auth", True)
+
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 200
+    assert response.json()["email"] == "system.administrator@pointg-hospital.ml"
+
+
+def test_disable_auth_without_seeded_admin_returns_401(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "disable_auth", True)
+
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401

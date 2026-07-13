@@ -56,7 +56,7 @@ on this machine. Adjust in `.env` if you hit a conflict of your own:
 |------------|-----------|-------------------------------------|
 | Postgres   | 5435      | `POSTGRES_PORT`                     |
 | Redis      | 6379      | standard                            |
-| Backend    | 8022      | `BACKEND_PORT`                      |
+| Backend    | 8023      | `BACKEND_PORT`                      |
 | Frontend   | 3020      | hardcoded in `frontend/package.json` scripts |
 
 If a port is unexpectedly already bound on Windows even after stopping
@@ -113,7 +113,7 @@ debugging it.
 
 ```bash
 # Terminal 1 — backend (from backend/)
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8022 --reload
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8023 --reload
 
 # Terminal 2 — frontend (from frontend/)
 pnpm dev
@@ -125,6 +125,20 @@ Visit `http://localhost:3020/login`.
 > terminal — its Rich-powered banner prints an emoji that crashes on the
 > default cp1252 console encoding. Use `uvicorn` directly as shown above
 > (works fine either way inside Docker, which defaults to UTF-8).
+
+### Skipping login during development
+
+Set `DISABLE_AUTH=true` in `backend/.env` **and**
+`NEXT_PUBLIC_DISABLE_AUTH=true` in `frontend/.env.local` (both flags must
+match) to skip the login screen entirely. The frontend proxy stops
+redirecting to `/login`, and the backend's `get_current_user` falls back
+to the seeded `system_administrator` user instead of requiring a session
+cookie — so every page and API call works with full permissions, no
+login required. The login page, backend auth endpoints, and RBAC are all
+untouched; this only skips *enforcing* them. Both flags default to
+`false` in the `.env.example` files. Restart both dev servers after
+flipping either flag — Next.js inlines `NEXT_PUBLIC_*` vars at server
+start, and `uv run uvicorn --reload` doesn't watch `.env` for changes.
 
 ## Running fully in Docker
 
@@ -145,7 +159,7 @@ population on this setup. Subsequent restarts are fast.
 ## Tests
 
 ```bash
-# Backend — 29 tests: auth, RBAC, patients, executive summary, security/JWT, health
+# Backend — 31 tests: auth (+ dev auth-bypass), RBAC, patients, executive summary, security/JWT, health
 cd backend
 uv run pytest
 
