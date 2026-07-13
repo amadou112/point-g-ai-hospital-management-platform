@@ -1,0 +1,215 @@
+# Point G AI Hospital Management Platform (PG-HMP)
+
+**AI-Powered Hospital Operations, Patient Care & Healthcare Intelligence Platform**
+
+> **DEMONSTRATION SYSTEM — SYNTHETIC DATA ONLY.** This is a portfolio project
+> for a fictional hospital in Mali. It contains no real patient data and is
+> not a certified medical device. See [CLAUDE.md](CLAUDE.md) for the full
+> product spec, guardrails, and phased roadmap this build follows.
+
+This repository currently implements **Phase 1: Foundation** — the
+monorepo scaffold, authentication/RBAC, core data model, a working
+executive dashboard shell, and the local Docker environment. Clinical,
+diagnostic, and administrative modules are stubbed as "coming soon"
+placeholders (see [Known limitations](#known-limitations)).
+
+---
+
+## Architecture
+
+```
+frontend/   Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui
+backend/    FastAPI + SQLAlchemy 2 + Alembic, managed with uv
+            Postgres 16 (data) · Redis 7 (reserved for caching/queues)
+scripts/    seed_database.py — synthetic Phase 1 dataset generator
+tests/      tests/backend (pytest, top-level) · frontend tests live in
+            frontend/tests (see note below)
+docker-compose.yml   postgres, redis, backend, frontend
+```
+
+Auth: JWT access + refresh tokens in httpOnly cookies, issued by
+`POST /api/v1/auth/login`. RBAC is modeled as `User → Role → Permission`
+(many-to-many), enforced via a `require_permissions(...)` FastAPI
+dependency ([backend/app/api/deps.py](backend/app/api/deps.py)). Every
+login is written to `audit_logs`.
+
+**Why frontend tests live in `frontend/tests`, not `tests/frontend`:**
+pnpm does not hoist `node_modules` above the workspace it belongs to, so
+Vite/Vitest can't resolve package imports from files outside `frontend/`.
+Backend tests don't have this problem (Python resolves `app` via
+`pythonpath` in `backend/pyproject.toml`), so `tests/backend` works as a
+normal top-level directory.
+
+---
+
+## Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for Postgres/Redis, and optionally the full stack)
+- [Node.js](https://nodejs.org/) 22+ and [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
+- Python 3.12 and [uv](https://docs.astral.sh/uv/) (`irm https://astral.sh/uv/install.ps1 | iex` on Windows, or see uv docs)
+
+## Ports
+
+Default ports were remapped to avoid clashing with other local projects
+on this machine. Adjust in `.env` if you hit a conflict of your own:
+
+| Service    | Host port | Notes                              |
+|------------|-----------|-------------------------------------|
+| Postgres   | 5435      | `POSTGRES_PORT`                     |
+| Redis      | 6379      | standard                            |
+| Backend    | 8022      | `BACKEND_PORT`                      |
+| Frontend   | 3020      | hardcoded in `frontend/package.json` scripts |
+
+If a port is unexpectedly already bound on Windows even after stopping
+the process using it, it's usually a stale Docker Desktop / Hyper-V port
+reservation, not a real conflict — pick a different port rather than
+debugging it.
+
+---
+
+## Setup
+
+1. **Copy environment files:**
+
+   ```bash
+   cp .env.example .env
+   cp .env.example backend/.env
+   cp frontend/.env.local.example frontend/.env.local
+   ```
+
+2. **Start Postgres and Redis:**
+
+   ```bash
+   docker compose up -d postgres redis
+   ```
+
+3. **Install backend dependencies and run migrations:**
+
+   ```bash
+   cd backend
+   uv sync
+   uv run alembic upgrade head
+   ```
+
+4. **Seed synthetic demo data** (roles, departments, beds, ~200 patients,
+   and one demo login per hospital role from CLAUDE.md §3):
+
+   ```bash
+   uv run python ../scripts/seed_database.py
+   ```
+
+   All seeded users share the password `Demo1234!`, with emails of the
+   form `<role>@pointg-hospital.ml` (e.g.
+   `system.administrator@pointg-hospital.ml`,
+   `physician@pointg-hospital.ml`). Pass `--reset` to wipe and reseed.
+
+5. **Install frontend dependencies:**
+
+   ```bash
+   cd ../frontend
+   pnpm install
+   ```
+
+## Running locally (dev servers, no Docker for the apps)
+
+```bash
+# Terminal 1 — backend (from backend/)
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8022 --reload
+
+# Terminal 2 — frontend (from frontend/)
+pnpm dev
+```
+
+Visit `http://localhost:3020/login`.
+
+> **Windows note:** don't run `uv run fastapi dev` in a plain Windows
+> terminal — its Rich-powered banner prints an emoji that crashes on the
+> default cp1252 console encoding. Use `uvicorn` directly as shown above
+> (works fine either way inside Docker, which defaults to UTF-8).
+
+## Running fully in Docker
+
+```bash
+docker compose up -d --build
+```
+
+This builds and runs all four services. The backend and frontend containers
+bind-mount your working tree for live reload, with `.venv` / `node_modules`
+kept in anonymous volumes so the container's Linux dependencies aren't
+shadowed by your host's (Windows) ones. **First boot reinstalls
+`node_modules` inside that fresh volume** (~2–3 minutes) even though the
+image already has them baked in — a known quirk of Docker Desktop's volume
+population on this setup. Subsequent restarts are fast.
+
+---
+
+## Tests
+
+```bash
+# Backend — 19 tests: auth, RBAC, executive summary, security/JWT, health
+cd backend
+uv run pytest
+
+# Backend lint/type-check
+uv run ruff check .
+uv run mypy app
+
+# Frontend — component + lib tests (Vitest)
+cd frontend
+pnpm test
+
+# Frontend type-check
+pnpm exec tsc --noEmit
+```
+
+---
+
+## What's implemented (Phase 1)
+
+- Monorepo layout matching CLAUDE.md §11
+- Docker Compose: Postgres, Redis, backend, frontend
+- Core models: `User`, `Role`, `Permission` (+ `role_permissions`),
+  `Employee`, `Department`, `Patient`, `Room`, `Bed`, `AuditLog`
+- Alembic migration for the above
+- JWT auth (access + refresh cookies), bcrypt password hashing,
+  `require_permissions(...)` RBAC dependency, login audit logging
+- Synthetic seed script: 18 RBAC roles matching CLAUDE.md §3, 24
+  permissions, 12 departments, ~36 rooms / ~110 beds, one demo employee
+  + login per role, 200 synthetic Malian patients
+- Executive dashboard shell: real counts (patients, beds, occupancy,
+  departments, staff) served from `/api/v1/reports/executive-summary`
+- Shared layout: sidebar nav (all 23 CLAUDE.md §15 sections), topbar,
+  persistent "synthetic data" banner, route protection via `proxy.ts`
+- Placeholder pages for every not-yet-built module, each labeled with
+  its planned phase (per CLAUDE.md build instruction #8 — no
+  undocumented dead buttons)
+- Health-check endpoints (`/api/v1/health`, `/api/v1/health/db`)
+
+## Known limitations
+
+- **Only the Dashboard module is functional.** Patients, Clinical,
+  Appointments, Emergency, Pharmacy, Laboratory, Radiology, Surgery, HR,
+  Inventory, Procurement, Equipment, Facilities, Ambulances, Finance,
+  Public Health, Documents, AI Copilot, Digital Twin, and Reports are
+  all placeholder pages — see CLAUDE.md §20 for their planned phases.
+- **No AI/RAG layer yet** (LangGraph agents, ChromaDB/pgvector,
+  embeddings) — that's Phase 5.
+- **SQLAlchemy is synchronous**, not async — fine for Phase 1's load;
+  worth revisiting if/when the API needs to scale.
+- **Redis is provisioned but unused** — no caching or Celery/background
+  jobs wired up yet.
+- **RBAC permissions aren't yet enforced on any route** beyond
+  authentication — `require_permissions()` exists and is unit-tested,
+  but no endpoint besides auth/reports/health exists yet to gate with it.
+- Only Postgres/Redis were validated as long-running containers across
+  many iterations; the backend/frontend containers were smoke-tested
+  once end-to-end (see Setup section) but haven't been used as the
+  primary daily-dev workflow — local `uv run` / `pnpm dev` is faster to
+  iterate with.
+
+## Recommended next task
+
+Phase 2 (CLAUDE.md §20): patient registration + search, EMR basics,
+appointments, admissions, bed management UI, physician/nurse
+workspaces, and the emergency module — building on the `Patient`,
+`Room`, and `Bed` models already in place.
