@@ -211,6 +211,35 @@ pnpm exec tsc --noEmit
   (React Hook Form + Zod, with a duplicate-confirmation dialog), and a
   read-only patient profile page
 
+**Design system pass**
+
+- Palette: warm terracotta/coral primary + deep teal + gold, in place of
+  the generic clinical-blue default — grounded in Sahel/Mali visual
+  references (baobab trees, savanna) rather than generic hospital-teal.
+  Every color pairing is WCAG-contrast validated (light and dark mode)
+  using the `dataviz` skill's `validate_palette.js`; the 5-color chart
+  set is validated for CVD-safe categorical separation.
+  Dark mode is fully wired up (`next-themes`, toggle in the topbar) —
+  it was previously unreachable dead CSS.
+- Motion: Framer Motion page transitions, staggered dashboard-card
+  entrances, a subtle mouse-tracked tilt on stat cards, and hover
+  micro-interactions throughout (`frontend/components/motion/`).
+  Deliberately *not* a Three.js/WebGL scene — current guidance favors
+  lightweight 2D-depth motion for data-dense ops dashboards over heavier
+  3D, which risks feeling gimmicky here.
+- Images: of the 23 `images/P1.jpg`–`P23.jpg` stock assets provided, 5
+  were curated into `frontend/public/brand/` — `Logo.jpg` →
+  `hospital-illustration.jpg`, `P4` → `clinician-portrait.png`, `P7` →
+  `baobab-community.png`, `P19` → `care-team.png`, `P20` →
+  `africa-map.png`. The rest were inconsistent in quality/style
+  (generic 3D clipart, graphic macro photography) or, in one case, real
+  photojournalism of identifiable patients in a vulnerable setting that
+  isn't appropriate to reuse decoratively.
+  **Only `baobab-community.png` is wired in so far** (the login page
+  hero — see `app/(auth)/login/page.tsx`); the other four are curated
+  and ready for the Staff/Clinical/Administration modules in upcoming
+  phases rather than forced in before there's a real place for them.
+
 ## Known limitations
 
 - **Patients is the only functional clinical module.** Clinical,

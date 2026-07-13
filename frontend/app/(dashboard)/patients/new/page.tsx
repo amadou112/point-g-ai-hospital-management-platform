@@ -30,6 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCreatePatient } from "@/hooks/use-create-patient";
 import { ApiError } from "@/lib/api";
 import type { DuplicateCandidate, PatientFormValues } from "@/types/patient";
+import { PageTransition } from "@/components/motion/page-transition";
 
 const patientSchema = z.object({
   first_name: z.string().min(1, "First name is required").max(150),
@@ -96,9 +97,10 @@ export default function NewPatientPage() {
   }
 
   return (
+    <PageTransition>
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Register New Patient</h1>
+        <h1 className="text-display text-xl">Register New Patient</h1>
         <p className="text-sm text-muted-foreground">
           A unique patient number is generated automatically. Synthetic demonstration data only.
         </p>
@@ -198,7 +200,11 @@ export default function NewPatientPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+              >
                 {isSubmitting ? "Registering…" : "Register Patient"}
               </Button>
             </div>
@@ -238,5 +244,6 @@ export default function NewPatientPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </PageTransition>
   );
 }

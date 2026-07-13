@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePatients } from "@/hooks/use-patients";
+import { PageTransition } from "@/components/motion/page-transition";
 
 const PAGE_SIZE = 20;
 
@@ -49,15 +50,20 @@ export default function PatientsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
+    <PageTransition>
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Patients</h1>
+          <h1 className="text-display text-xl">Patients</h1>
           <p className="text-sm text-muted-foreground">
             Search by name, patient number, or phone. Synthetic demonstration data only.
           </p>
         </div>
-        <Button render={<Link href="/patients/new" />} nativeButton={false}>
+        <Button
+          render={<Link href="/patients/new" />}
+          nativeButton={false}
+          className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+        >
           <Plus className="h-4 w-4" />
           New Patient
         </Button>
@@ -116,7 +122,7 @@ export default function PatientsPage() {
 
             {!isLoading &&
               data?.items.map((patient) => (
-                <TableRow key={patient.id}>
+                <TableRow key={patient.id} className="transition-colors hover:bg-accent/40">
                   <TableCell className="font-mono text-xs">
                     <Link
                       href={`/patients/${patient.id}`}
@@ -174,5 +180,6 @@ export default function PatientsPage() {
         </div>
       </div>
     </div>
+    </PageTransition>
   );
 }

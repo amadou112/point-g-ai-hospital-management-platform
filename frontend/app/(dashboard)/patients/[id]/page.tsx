@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePatient } from "@/hooks/use-patient";
+import { PageTransition } from "@/components/motion/page-transition";
 
 const INSURANCE_LABEL: Record<string, string> = {
   cash: "Cash",
@@ -36,6 +37,7 @@ export default function PatientProfilePage({
   const { data: patient, isLoading, isError } = usePatient(id);
 
   return (
+    <PageTransition>
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
         <Button variant="ghost" size="sm" render={<Link href="/patients" />} nativeButton={false}>
@@ -65,7 +67,7 @@ export default function PatientProfilePage({
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
               <div>
-                <CardTitle className="text-xl">
+                <CardTitle className="text-display text-xl">
                   {patient.first_name} {patient.last_name}
                 </CardTitle>
                 <p className="mt-1 font-mono text-xs text-muted-foreground">
@@ -125,5 +127,6 @@ export default function PatientProfilePage({
         </>
       )}
     </div>
+    </PageTransition>
   );
 }
