@@ -2,13 +2,14 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { ArrowLeft, Calendar, MapPin, Phone, Wallet } from "lucide-react";
+import { ArrowLeft, BedDouble, Calendar, MapPin, Phone, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePatient } from "@/hooks/use-patient";
+import { useActiveAdmissionForPatient } from "@/hooks/use-admissions";
 import { PageTransition } from "@/components/motion/page-transition";
 
 function calculateAge(dateOfBirth: string): number {
@@ -29,9 +30,13 @@ export default function PatientProfilePage({
 }) {
   const { id } = use(params);
   const { data: patient, isLoading, isError } = usePatient(id);
+  const { data: activeAdmissions } = useActiveAdmissionForPatient(patient?.id);
   const t = useTranslations("patientProfile");
   const tPatients = useTranslations("patients");
   const tForm = useTranslations("patientForm");
+  const tBeds = useTranslations("beds");
+
+  const admission = activeAdmissions?.items[0];
 
   const insuranceLabel: Record<string, string> = {
     cash: tPatients("insuranceCash"),
@@ -126,6 +131,35 @@ export default function PatientProfilePage({
                   </div>
                 </div>
               </dl>
+            </CardContent>
+          </Card>
+
+          <Card className={admission ? "border-primary/30 bg-primary/5" : undefined}>
+            <CardContent className="flex items-center gap-3 pt-6">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <BedDouble className="h-4 w-4" />
+              </div>
+              {admission ? (
+                <div className="flex-1 text-sm">
+                  <p className="font-medium">
+                    {t("currentlyAdmitted", {
+                      department: admission.department_name,
+                      bed: admission.bed.bed_number,
+                    })}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {admission.reason} ·{" "}
+                    {t("admittedSince", {
+                      date: new Date(admission.admitted_at).toLocaleDateString(),
+                    })}
+                  </p>
+                </div>
+              ) : (
+                <p className="flex-1 text-sm text-muted-foreground">{t("notAdmitted")}</p>
+              )}
+              <Button variant="outline" size="sm" render={<Link href="/beds" />} nativeButton={false}>
+                {tBeds("title")}
+              </Button>
             </CardContent>
           </Card>
 

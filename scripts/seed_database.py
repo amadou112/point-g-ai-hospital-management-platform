@@ -14,7 +14,7 @@ import argparse
 import random
 import sys
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "backend"))
@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.security import hash_password  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
+from app.models.admission import Admission, AdmissionStatus  # noqa: E402
 from app.models.audit_log import AuditLog  # noqa: E402
 from app.models.bed import Bed, BedStatus  # noqa: E402
 from app.models.department import Department  # noqa: E402
@@ -165,9 +166,22 @@ MALI_REGIONS = [
     "Bamako", "Sikasso", "Ségou", "Mopti", "Koulikoro", "Kayes", "Gao", "Tombouctou", "Kidal",
 ]
 
+ADMISSION_REASONS = [
+    "Fever and suspected malaria",
+    "Road traffic accident",
+    "Complicated childbirth",
+    "Acute appendicitis",
+    "Severe dehydration",
+    "Hypertensive crisis",
+    "Post-operative observation",
+    "Respiratory distress",
+    "Suspected tuberculosis",
+    "Diabetic complications",
+]
+
 
 def clear_data(db: Session) -> None:
-    for model in (AuditLog, Bed, Room, Patient, User, Employee, Role, Permission, Department):
+    for model in (AuditLog, Admission, Bed, Room, Patient, User, Employee, Role, Permission, Department):
         db.execute(delete(model))
     db.commit()
 
@@ -200,12 +214,18 @@ def seed_departments(db: Session) -> dict[str, Department]:
     return departments
 
 
-def seed_rooms_and_beds(db: Session, departments: dict[str, Department]) -> None:
+def seed_rooms_and_beds(
+    db: Session, departments: dict[str, Department], available_patients: list[Patient]
+) -> None:
     room_type_by_dept = {
         "ICU": RoomType.ICU,
         "SUR": RoomType.OPERATING,
         "INF": RoomType.ISOLATION,
     }
+    # Pool of patients eligible to be admitted, one active admission each.
+    patient_pool = list(available_patients)
+    random.shuffle(patient_pool)
+
     room_counter = 1
     for dept_code, department in departments.items():
         room_type = room_type_by_dept.get(dept_code, RoomType.GENERAL)
@@ -225,13 +245,33 @@ def seed_rooms_and_beds(db: Session, departments: dict[str, Department]) -> None
                     [BedStatus.AVAILABLE, BedStatus.OCCUPIED, BedStatus.CLEANING, BedStatus.MAINTENANCE],
                     weights=[0.45, 0.4, 0.1, 0.05],
                 )[0]
-                db.add(
-                    Bed(
-                        bed_number=f"{room.room_number}-B{bed_index}",
-                        status=status,
-                        room=room,
-                    )
+                if status == BedStatus.OCCUPIED and not patient_pool:
+                    status = BedStatus.AVAILABLE
+
+                bed = Bed(
+                    bed_number=f"{room.room_number}-B{bed_index}",
+                    status=status,
+                    room=room,
                 )
+                db.add(bed)
+
+                if status == BedStatus.OCCUPIED:
+                    patient = patient_pool.pop()
+                    bed.current_patient_id = patient.id
+                    db.flush()
+                    admitted_at = datetime.now(timezone.utc) - timedelta(
+                        hours=random.randint(2, 240)
+                    )
+                    db.add(
+                        Admission(
+                            patient_id=patient.id,
+                            department_id=department.id,
+                            bed_id=bed.id,
+                            status=AdmissionStatus.ADMITTED,
+                            reason=random.choice(ADMISSION_REASONS),
+                            admitted_at=admitted_at,
+                        )
+                    )
             room_counter += 1
     db.flush()
 
@@ -267,7 +307,8 @@ def seed_staff(db: Session, roles: dict[str, Role], departments: dict[str, Depar
     db.flush()
 
 
-def seed_patients(db: Session, count: int = 200) -> None:
+def seed_patients(db: Session, count: int = 200) -> list[Patient]:
+    created: list[Patient] = []
     for i in range(count):
         first = random.choice(MALIAN_FIRST_NAMES)
         last = random.choice(MALIAN_LAST_NAMES)
@@ -291,9 +332,11 @@ def seed_patients(db: Session, count: int = 200) -> None:
             )[0],
         )
         db.add(patient)
+        created.append(patient)
         if i % 50 == 0:
             db.flush()
     db.flush()
+    return created
 
 
 def main() -> None:
@@ -316,15 +359,17 @@ def main() -> None:
         permissions = seed_permissions(db)
         roles = seed_roles(db, permissions)
 
-        print("Seeding departments, rooms, and beds...")
+        print("Seeding departments...")
         departments = seed_departments(db)
-        seed_rooms_and_beds(db, departments)
 
         print("Seeding staff and login accounts...")
         seed_staff(db, roles, departments)
 
         print(f"Seeding {args.patients} synthetic patients...")
-        seed_patients(db, args.patients)
+        patients = seed_patients(db, args.patients)
+
+        print("Seeding rooms, beds, and active admissions...")
+        seed_rooms_and_beds(db, departments, patients)
 
         db.commit()
         print("Done. Demo login password for all seeded users:", DEMO_PASSWORD)

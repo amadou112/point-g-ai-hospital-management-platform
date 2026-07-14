@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from datetime import date
 
 import psycopg
 import pytest
@@ -12,9 +13,12 @@ from app.main import app
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.core.security import hash_password
+from app.models.bed import Bed, BedStatus
 from app.models.department import Department
 from app.models.employee import Employee
+from app.models.patient import Gender, Patient
 from app.models.rbac import Permission, Role
+from app.models.room import Room
 from app.models.user import User
 
 TEST_DB_NAME = "pghmp_test"
@@ -178,3 +182,87 @@ def view_only_user(db_session: Session, department: Department) -> User:
 def view_only_client(client: TestClient, view_only_user: User) -> TestClient:
     client.app.dependency_overrides[get_current_user] = lambda: view_only_user
     return client
+
+
+@pytest.fixture
+def nurse_role(db_session: Session) -> Role:
+    permissions = [
+        Permission(code="dashboard:view", description="View dashboard"),
+        Permission(code="patients:view", description="View patients"),
+        Permission(code="beds:manage", description="Manage bed and room assignments"),
+    ]
+    db_session.add_all(permissions)
+    db_session.flush()
+
+    role = Role(name="nurse", description="Nurse")
+    role.permissions = permissions
+    db_session.add(role)
+    db_session.flush()
+    return role
+
+
+@pytest.fixture
+def nurse_user(db_session: Session, nurse_role: Role, department: Department) -> User:
+    employee = Employee(
+        employee_number="EMP-0003",
+        full_name="Test Nurse",
+        job_title="Nurse",
+        department=department,
+    )
+    db_session.add(employee)
+    db_session.flush()
+
+    user = User(
+        email="nurse@pointg-hospital.ml",
+        hashed_password=hash_password("Demo1234!"),
+        full_name="Test Nurse",
+        role=nurse_role,
+        employee=employee,
+    )
+    db_session.add(user)
+    db_session.flush()
+    return user
+
+
+@pytest.fixture
+def nurse_client(client: TestClient, nurse_user: User) -> TestClient:
+    client.app.dependency_overrides[get_current_user] = lambda: nurse_user
+    return client
+
+
+@pytest.fixture
+def room(db_session: Session, department: Department) -> Room:
+    room_ = Room(room_number="EMG-101", building="Main", floor="1", department=department)
+    db_session.add(room_)
+    db_session.flush()
+    return room_
+
+
+@pytest.fixture
+def available_bed(db_session: Session, room: Room) -> Bed:
+    bed_ = Bed(bed_number="EMG-101-B1", status=BedStatus.AVAILABLE, room=room)
+    db_session.add(bed_)
+    db_session.flush()
+    return bed_
+
+
+@pytest.fixture
+def another_available_bed(db_session: Session, room: Room) -> Bed:
+    bed_ = Bed(bed_number="EMG-101-B2", status=BedStatus.AVAILABLE, room=room)
+    db_session.add(bed_)
+    db_session.flush()
+    return bed_
+
+
+@pytest.fixture
+def patient(db_session: Session) -> Patient:
+    patient_ = Patient(
+        patient_number="PG-TESTADM1",
+        first_name="Aissata",
+        last_name="Traore",
+        date_of_birth=date(1990, 1, 1),
+        gender=Gender.FEMALE,
+    )
+    db_session.add(patient_)
+    db_session.flush()
+    return patient_

@@ -56,7 +56,7 @@ on this machine. Adjust in `.env` if you hit a conflict of your own:
 |------------|-----------|-------------------------------------|
 | Postgres   | 5435      | `POSTGRES_PORT`                     |
 | Redis      | 6379      | standard                            |
-| Backend    | 8023      | `BACKEND_PORT`                      |
+| Backend    | 8024      | `BACKEND_PORT`                      |
 | Frontend   | 3020      | hardcoded in `frontend/package.json` scripts |
 
 If a port is unexpectedly already bound on Windows even after stopping
@@ -113,7 +113,7 @@ debugging it.
 
 ```bash
 # Terminal 1 — backend (from backend/)
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8023 --reload
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8024 --reload
 
 # Terminal 2 — frontend (from frontend/)
 pnpm dev

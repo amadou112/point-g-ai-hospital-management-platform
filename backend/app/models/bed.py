@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base_class import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.patient import Patient
     from app.models.room import Room
 
 
@@ -33,3 +34,4 @@ class Bed(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     room: Mapped["Room"] = relationship(back_populates="beds")
+    current_patient: Mapped["Patient | None"] = relationship()
