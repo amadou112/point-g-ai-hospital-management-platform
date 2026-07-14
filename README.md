@@ -7,10 +7,13 @@
 > not a certified medical device. See [CLAUDE.md](CLAUDE.md) for the full
 > product spec, guardrails, and phased roadmap this build follows.
 
-This repository currently implements **Phase 1: Foundation** plus the
-first slice of **Phase 2**: patient registration and search. Clinical,
-diagnostic, and administrative modules beyond that are stubbed as
-"coming soon" placeholders (see [Known limitations](#known-limitations)).
+This repository implements **Phase 1: Foundation**, the full **Phase 2**
+patient/admissions/bed-management slice, and a **breadth-first pass across
+every remaining CLAUDE.md §15 module** (Clinical through Administration) —
+each backed by real database models and seeded synthetic data, not static
+placeholders. See [Known limitations](#known-limitations) for what's
+intentionally left shallow (mostly: read-only browsing rather than full
+transactional workflows) in this pass.
 
 ---
 
@@ -56,7 +59,7 @@ on this machine. Adjust in `.env` if you hit a conflict of your own:
 |------------|-----------|-------------------------------------|
 | Postgres   | 5435      | `POSTGRES_PORT`                     |
 | Redis      | 6379      | standard                            |
-| Backend    | 8024      | `BACKEND_PORT`                      |
+| Backend    | 8025      | `BACKEND_PORT`                      |
 | Frontend   | 3020      | hardcoded in `frontend/package.json` scripts |
 
 If a port is unexpectedly already bound on Windows even after stopping
@@ -113,7 +116,7 @@ debugging it.
 
 ```bash
 # Terminal 1 — backend (from backend/)
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8024 --reload
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8025 --reload
 
 # Terminal 2 — frontend (from frontend/)
 pnpm dev
@@ -159,7 +162,8 @@ population on this setup. Subsequent restarts are fast.
 ## Tests
 
 ```bash
-# Backend — 31 tests: auth (+ dev auth-bypass), RBAC, patients, executive summary, security/JWT, health
+# Backend — 64 tests: auth (+ dev auth-bypass), RBAC, patients, beds/admissions,
+# the 15 new breadth modules' list endpoints, executive summary, security/JWT, health
 cd backend
 uv run pytest
 
@@ -178,6 +182,51 @@ pnpm exec tsc --noEmit
 ---
 
 ## What's implemented
+
+**Breadth-first module pass — Clinical through Administration**
+
+Every one of the 20 remaining CLAUDE.md §15 sections (Clinical,
+Appointments, Emergency, Pharmacy, Laboratory, Radiology, Surgery, Staff,
+Inventory, Procurement, Equipment, Facilities, Ambulances, Finance, Public
+Health, Documents, AI Copilot, Digital Twin, Reports, Administration) now
+has a real, functional page backed by an actual database table (15 new
+SQLAlchemy models — `Encounter`, `Appointment`, `EmergencyCase`,
+`Medication`, `LabOrder`, `ImagingOrder`, `Surgery`, `InventoryItem`,
+`PurchaseOrder`, `Equipment`, `MaintenanceRequest`, `Ambulance`, `Invoice`,
+`DiseaseCase`, `Document`) and seeded synthetic data, rather than a
+"coming soon" placeholder:
+
+- **List/detail views** with search, status filters, and pagination for
+  every module, sharing a common `ListPageShell` layout and
+  `usePaginatedResource` hook.
+- **Reports**: bed-occupancy-by-department and admissions-vs-discharges
+  charts (Recharts, using the validated chart-color tokens), plus a
+  financial summary — all backed by new aggregate endpoints on
+  `/api/v1/reports/*`.
+- **AI Copilot**: real computed insights (busiest department, low-stock
+  medications, stale lab orders, open maintenance tickets, overdue
+  invoices) from `/api/v1/ai/insights` — rule-based analysis of live
+  data, explicitly *not* an LLM, with a disclaimer saying so.
+- **Digital Twin**: a schematic department-occupancy visualization
+  (animated capacity bars, not a 3D scene or IoT feed) driven by the same
+  real bed data as the Beds board.
+- **Administration**: a tabbed Users / Roles / Audit Log view reading the
+  existing RBAC and audit-log tables, gated behind `admin:manage`.
+- **Staff**: lists the existing `Employee` records (no new model needed).
+- This pass is deliberately **read-only** — list and detail endpoints
+  only, no create/update/delete workflows for these 15 new domains (unlike
+  Patients and Beds/Admissions, which have full CRUD). Adding a
+  transactional workflow to any one of them (e.g. a real appointment
+  booking flow, or lab-result entry) is the natural next increment.
+- Fully translated across all four locales (en/fr/es/ar), including RTL
+  Arabic, verified end-to-end in a real browser.
+
+**Phase 2 — Admissions & bed management**
+
+- `Admission` model + service layer enforcing one active admission per
+  patient; admit/transfer/discharge workflows with a live bed board
+  (`/beds`), RBAC-gated (`beds:manage`) and audit-logged.
+- Admission status surfaced on the patient profile page.
 
 **Phase 1 — Foundation**
 
@@ -275,11 +324,18 @@ pnpm exec tsc --noEmit
 
 ## Known limitations
 
-- **Patients is the only functional clinical module.** Clinical,
-  Appointments, Emergency, Pharmacy, Laboratory, Radiology, Surgery, HR,
-  Inventory, Procurement, Equipment, Facilities, Ambulances, Finance,
-  Public Health, Documents, AI Copilot, Digital Twin, and Reports are
-  all still placeholder pages — see CLAUDE.md §20 for their planned phases.
+- **The 15 new domain modules (Clinical through Documents, plus AI
+  Copilot/Digital Twin/Reports/Administration) are read-only** — list and
+  detail views only. There's no "admit a lab order", "book an
+  appointment", "dispense a medication", or "receive a purchase order"
+  workflow yet; only Patients and Beds/Admissions have full CRUD with
+  RBAC-gated mutations and audit logging. Each module's router
+  (`backend/app/api/v1/<module>.py`) is a natural, self-contained place to
+  add a mutation when one becomes the priority.
+- **AI Copilot is rule-based, not an LLM** — `/api/v1/ai/insights`
+  computes a handful of real thresholds (occupancy, low stock, stale lab
+  orders, overdue invoices) directly from the database. No RAG/LangGraph
+  layer exists yet; that's still Phase 5.
 - **Patient records can't be edited from the UI yet** — the `PATCH`
   endpoint exists and is tested, but there's no edit form.
 - **No AI/RAG layer yet** (LangGraph agents, ChromaDB/pgvector,
@@ -296,7 +352,9 @@ pnpm exec tsc --noEmit
 
 ## Recommended next task
 
-Continue Phase 2 (CLAUDE.md §20): EMR basics (allergies, diagnoses,
-clinical notes), appointments, admissions + bed assignment UI (the
-`Room`/`Bed` models are already in place), physician/nurse workspaces,
-and the emergency module.
+Pick one of the 15 read-only breadth modules and give it real depth: a
+booking flow for Appointments, result entry for Laboratory/Radiology, a
+dispensing flow for Pharmacy, or a receiving flow for Procurement are all
+natural candidates, following the same pattern already established by
+Beds/Admissions (service-layer validation + RBAC-gated mutation endpoint +
+audit logging + a real dialog/form in the frontend).
