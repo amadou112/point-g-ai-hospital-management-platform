@@ -1,4 +1,5 @@
-https://frontend-rust-xi-fap0syxp5v.vercel.app
+[https://frontend-rust-xi-fap0syxp5v.vercel.app](https://point-g-ai-hospital-platform.vercel.app/dashboard)
+
 *Point G AI Hospital Management Platform (PG-HMP)*
 Overview
 
